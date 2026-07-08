@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vista previa - Gestion de Eventos Academicos</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+<style>
+  body { background-color: #f5f5f5; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState } = React;
+
+// ---------- Datos simulados (equivalen a los datos iniciales del backend) ----------
+const eventosIniciales = [
+  {
+    id: 1,
+    nombre: "Conferencia de Inteligencia Artificial",
+    tipo: "Conferencia",
+    fecha: "2026-08-10",
+    lugar: "Auditorio Principal",
+    cupo: 50,
+    descripcion: "Charla introductoria sobre IA aplicada a la educacion.",
+    participantes: [
+      { id: 1, nombre: "Ana Torres", correo: "ana.torres@correo.com" },
+      { id: 2, nombre: "Luis Vega", correo: "luis.vega@correo.com" }
+    ]
+  },
+  {
+    id: 2,
+    nombre: "Taller de React desde cero",
+    tipo: "Taller",
+    fecha: "2026-08-15",
+    lugar: "Laboratorio 3",
+    cupo: 25,
+    descripcion: "Taller practico para aprender los fundamentos de React.",
+    participantes: [
+      { id: 3, nombre: "Maria Diaz", correo: "maria.diaz@correo.com" }
+    ]
+  },
+  {
+    id: 3,
+    nombre: "Seminario de Ciberseguridad",
+    tipo: "Seminario",
+    fecha: "2026-09-01",
+    lugar: "Sala Virtual",
+    cupo: 40,
+    descripcion: "Buenas practicas de seguridad para aplicaciones web.",
+    participantes: []
+  }
+];
+
+// ---------- Componente 1: Navbar ----------
+function Navbar({ onIrInicio, onIrNuevo }) {
+  return (
+    <nav className="navbar navbar-dark bg-dark mb-4">
+      <div className="container">
+        <span className="navbar-brand" role="button" onClick={onIrInicio}>
+          Eventos Academicos
+        </span>
+        <button className="btn btn-outline-light btn-sm" onClick={onIrNuevo}>
+          + Nuevo evento
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+// ---------- Componente 2: SearchBar ----------
+function SearchBar({ onBuscar }) {
+  const [texto, setTexto] = useState("");
+
+  const manejarEnvio = (e) => {
+    e.preventDefault();
+    onBuscar(texto);
+  };
+
+  return (
+    <form className="d-flex mb-3" onSubmit={manejarEnvio}>
+      <input
+        type="text"
+        className="form-control me-2"
+        placeholder="Buscar evento por nombre..."
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+      />
+      <button className="btn btn-primary" type="submit">Buscar</button>
+    </form>
+  );
+}
+
+// ---------- Componente 3: EventList ----------
+function EventList({ eventos, onVerDetalle, onEliminar }) {
+  const [busqueda, setBusqueda] = useState("");
+
+  const eventosFiltrados = eventos.filter((e) =>
+    e.nombre.toLowerCase().includes(busqueda.toLowerCase())
+  );
+
+  return (
+    <div className="container">
+      <h2 className="mb-3">Eventos disponibles</h2>
+      <SearchBar onBuscar={setBusqueda} />
+
+      {eventosFiltrados.length === 0 && <p>No se encontraron eventos.</p>}
+
+      <div className="row">
+        {eventosFiltrados.map((evento) => (
+          <div className="col-md-4 mb-3" key={evento.id}>
+            <div className="card h-100 shadow-sm">
+              <div className="card-body">
+                <h5 className="card-title">{evento.nombre}</h5>
+                <h6 className="card-subtitle mb-2 text-muted">{evento.tipo}</h6>
+                <p className="card-text">{evento.fecha} - {evento.lugar}</p>
+                <p className="card-text">
+                  Inscritos: {evento.participantes.length}/{evento.cupo}
+                </p>
+                <button className="btn btn-primary btn-sm me-2" onClick={() => onVerDetalle(evento.id)}>
+                  Ver detalle
+                </button>
+                <button className="btn btn-danger btn-sm" onClick={() => onEliminar(evento.id)}>
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Componente 4: EventForm ----------
+function EventForm({ onGuardar, onCancelar }) {
+  const [form, setForm] = useState({
+    nombre: "", tipo: "Conferencia", fecha: "", lugar: "", cupo: 20, descripcion: ""
+  });
+
+  const manejarCambio = (e) => {
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
+  };
+
+  const manejarEnvio = (e) => {
+    e.preventDefault();
+    onGuardar(form);
+  };
+
+  return (
+    <div className="container">
+      <h2 className="mb-3">Registrar nuevo evento</h2>
+      <form onSubmit={manejarEnvio} className="col-md-6">
+        <div className="mb-3">
+          <label className="form-label">Nombre del evento</label>
+          <input className="form-control" name="nombre" value={form.nombre} onChange={manejarCambio} required />
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Tipo</label>
+          <select className="form-select" name="tipo" value={form.tipo} onChange={manejarCambio}>
+            <option value="Conferencia">Conferencia</option>
+            <option value="Taller">Taller</option>
+            <option value="Seminario">Seminario</option>
+          </select>
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Fecha</label>
+          <input type="date" className="form-control" name="fecha" value={form.fecha} onChange={manejarCambio} required />
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Lugar</label>
+          <input className="form-control" name="lugar" value={form.lugar} onChange={manejarCambio} />
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Cupo</label>
+          <input type="number" className="form-control" name="cupo" value={form.cupo} onChange={manejarCambio} min="1" />
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Descripcion</label>
+          <textarea className="form-control" name="descripcion" value={form.descripcion} onChange={manejarCambio} />
+        </div>
+        <button type="submit" className="btn btn-success me-2">Guardar evento</button>
+        <button type="button" className="btn btn-secondary" onClick={onCancelar}>Cancelar</button>
+      </form>
+    </div>
+  );
+}
+
+// ---------- Componente 5: ParticipantForm ----------
+function ParticipantForm({ onInscribir }) {
+  const [form, setForm] = useState({ nombre: "", correo: "" });
+  const [mensaje, setMensaje] = useState("");
+
+  const manejarCambio = (e) => {
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
+  };
+
+  const manejarEnvio = (e) => {
+    e.preventDefault();
+    onInscribir(form);
+    setForm({ nombre: "", correo: "" });
+    setMensaje("Participante inscrito correctamente.");
+  };
+
+  return (
+    <div className="card p-3 mb-3">
+      <h5>Inscribir participante</h5>
+      {mensaje && <p className="text-muted">{mensaje}</p>}
+      <form onSubmit={manejarEnvio} className="row g-2">
+        <div className="col-md-5">
+          <input className="form-control" name="nombre" placeholder="Nombre completo" value={form.nombre} onChange={manejarCambio} required />
+        </div>
+        <div className="col-md-5">
+          <input type="email" className="form-control" name="correo" placeholder="Correo electronico" value={form.correo} onChange={manejarCambio} required />
+        </div>
+        <div className="col-md-2">
+          <button type="submit" className="btn btn-primary w-100">Inscribir</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ---------- Componente 6: EventDetail ----------
+function EventDetail({ evento, onVolver, onInscribir }) {
+  return (
+    <div className="container">
+      <button className="btn btn-link mb-3" onClick={onVolver}>&larr; Volver</button>
+      <h2>{evento.nombre}</h2>
+      <p>
+        <strong>Tipo:</strong> {evento.tipo} <br />
+        <strong>Fecha:</strong> {evento.fecha} <br />
+        <strong>Lugar:</strong> {evento.lugar} <br />
+        <strong>Cupo:</strong> {evento.participantes.length}/{evento.cupo}
+      </p>
+      <p>{evento.descripcion}</p>
+
+      <ParticipantForm onInscribir={(datos) => onInscribir(evento.id, datos)} />
+
+      <h5>Participantes inscritos</h5>
+      {evento.participantes.length === 0 && <p>Aun no hay participantes inscritos.</p>}
+      <ul className="list-group">
+        {evento.participantes.map((p) => (
+          <li className="list-group-item" key={p.id}>{p.nombre} - {p.correo}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// ---------- App principal (simula el enrutamiento) ----------
+function App() {
+  const [eventos, setEventos] = useState(eventosIniciales);
+  const [vista, setVista] = useState("lista"); // lista | nuevo | detalle
+  const [idSeleccionado, setIdSeleccionado] = useState(null);
+
+  const irInicio = () => setVista("lista");
+  const irNuevo = () => setVista("nuevo");
+  const verDetalle = (id) => { setIdSeleccionado(id); setVista("detalle"); };
+
+  const eliminarEvento = (id) => {
+    if (window.confirm("¿Seguro que deseas eliminar este evento?")) {
+      setEventos(eventos.filter((e) => e.id !== id));
+    }
+  };
+
+  const guardarEvento = (form) => {
+    const nuevo = { ...form, id: Date.now(), participantes: [] };
+    setEventos([...eventos, nuevo]);
+    setVista("lista");
+  };
+
+  const inscribirParticipante = (idEvento, datos) => {
+    setEventos(eventos.map((e) => {
+      if (e.id !== idEvento) return e;
+      return { ...e, participantes: [...e.participantes, { ...datos, id: Date.now() }] };
+    }));
+  };
+
+  const eventoSeleccionado = eventos.find((e) => e.id === idSeleccionado);
+
+  return (
+    <div>
+      <Navbar onIrInicio={irInicio} onIrNuevo={irNuevo} />
+      {vista === "lista" && (
+        <EventList eventos={eventos} onVerDetalle={verDetalle} onEliminar={eliminarEvento} />
+      )}
+      {vista === "nuevo" && (
+        <EventForm onGuardar={guardarEvento} onCancelar={irInicio} />
+      )}
+      {vista === "detalle" && eventoSeleccionado && (
+        <EventDetail evento={eventoSeleccionado} onVolver={irInicio} onInscribir={inscribirParticipante} />
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
